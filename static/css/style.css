@@ -373,3 +373,5 @@ details.more .clipfig { box-shadow: none; }
 .terms { margin: 12px auto 0; padding-left: 1.2em; }
 .terms li { margin: 4px 0; }
 .t-y { color: var(--good); } .t-s { color: var(--accent-strong); } .t-i { color: #B65A2E; }
+.authors a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border); }
+.authors a:hover { color: var(--accent-strong); border-bottom-color: var(--accent); }
