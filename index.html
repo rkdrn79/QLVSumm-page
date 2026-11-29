@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QLVSumm — From Matching to Reasoning: Query-aware Long Video Summarization</title>
+  <meta name="description" content="QLVSumm composes query-aware summaries of long videos by selecting segments one at a time, conditioned on the query, the full video and the partial summary. We also introduce LQVS, a long-video multi-query benchmark, and the QDC cross-query metric. NeurIPS 2026.">
+  <meta property="og:title" content="QLVSumm: Query-aware Long Video Summarization (NeurIPS 2026)">
+  <meta property="og:description" content="Sequential, query-aware segment selection for long videos + the LQVS benchmark (1,383 videos, 25,972 query-video pairs) + the QDC metric.">
+  <meta property="og:image" content="static/img/QLVSumm_motivation_final.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F6FB0'/%3E%3Cpath d='M8 10h4v12H8zM14 14h4v8h-4zM20 8h4v14h-4z' fill='white'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/style.css">
+  <script>
+    // apply saved / OS theme before paint
+    (function () {
+      var t = null; try { t = localStorage.getItem('theme'); } catch (e) {}
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="#">QLVSumm</a>
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#method">Method</a>
+      <a href="#benchmark">LQVS</a>
+      <a href="#results">Results</a>
+      <a href="#analysis">Analysis</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+    <button class="theme-btn" id="theme-btn" type="button" aria-label="Toggle dark mode">
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.6A8.5 8.5 0 0 1 9.4 3.3a.6.6 0 0 0-.8-.7A10 10 0 1 0 21.4 15.4a.6.6 0 0 0-.7-.8z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="4.5"/><path d="M11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.2 2.8l2.1 2.1-1.4 1.4-2.1-2.1zM17.7 16.3l2.1 2.1-1.4 1.4-2.1-2.1zM2.8 19.8l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z"/></svg>
+    </button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="venue">NeurIPS 2026</span>
+    <h1 class="title">
+      <span class="name"><em>Q</em>LVSumm</span>
+      From Matching to Reasoning: Query-aware Long Video Summarization
+    </h1>
+    <!-- TODO: add personal homepage links to author names if desired -->
+    <p class="authors">
+      <span>Mingu Kang<sup>1</sup></span>,&nbsp;
+      <span>Sumin Kim<sup>1</sup></span>,&nbsp;
+      <span>Hyunjin Lee<sup>1</sup></span>,&nbsp;
+      <span>Sungmin Yang<sup>1</sup></span>,&nbsp;
+      <span>Yoori Oh<sup>1,†</sup></span>,&nbsp;
+      <span>Joonseok Lee<sup>1,2,†</sup></span>
+    </p>
+    <p class="affil"><sup>1</sup>Seoul National University &nbsp;&nbsp; <sup>2</sup>Hanwha Aerospace</p>
+    <p class="affil-note">† Corresponding authors</p>
+
+    <div class="btns">
+      <!-- TODO: replace href="#" and remove class="disabled" once each link exists -->
+      <a class="btn disabled" href="#" aria-disabled="true"><!-- TODO: paper PDF link -->
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V9h5.5zM7 12v1.6h10V12zm0 3.4V17h10v-1.6zm0 3.4v1.6h6v-1.6z"/></svg>
+        Paper <span class="soon">soon</span></a>
+      <a class="btn disabled" href="#" aria-disabled="true"><!-- TODO: arXiv link -->
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4.2l4.8 6.6L16.8 4H21l-6.9 9.3L21 20h-4.2L12 15.4 7.2 20H3l6.9-6.7z"/></svg>
+        arXiv <span class="soon">soon</span></a>
+      <a class="btn disabled" href="#" aria-disabled="true"><!-- TODO: GitHub code link -->
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 7.4 7.2 6 1.2 12l6 6 1.4-1.4L4 12zm6.8 0L16.8 6l6 6-6 6-1.4-1.4L20 12z"/></svg>
+        Code <span class="soon">soon</span></a>
+      <a class="btn disabled" href="#" aria-disabled="true"><!-- TODO: LQVS data-pipeline code link (GitHub) -->
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C7 2 3 3.6 3 5.5v13C3 20.4 7 22 12 22s9-1.6 9-3.5v-13C21 3.6 17 2 12 2zm0 2c4.2 0 7 1.2 7 1.5S16.2 7 12 7 5 5.8 5 5.5 7.8 4 12 4zm7 14.5c0 .3-2.8 1.5-7 1.5s-7-1.2-7-1.5v-2.6c1.6.8 4.2 1.1 7 1.1s5.4-.3 7-1.1zm0-4.5c0 .3-2.8 1.5-7 1.5S5 14.3 5 14v-2.6c1.6.8 4.2 1.1 7 1.1s5.4-.3 7-1.1zm0-4.5c0 .3-2.8 1.5-7 1.5S5 9.8 5 9.5V7.9C6.6 8.6 9.2 9 12 9s5.4-.4 7-1.1z"/></svg>
+        Data Pipeline <span class="soon">soon</span></a>
+    </div>
+
+    <div class="tldr">
+      <span class="tag">TL;DR</span>
+      <p>Long-video answers are scattered. <b>QLVSumm</b> picks segments one by one, each choice aware of the <b>query</b>, the <b>whole video</b> and <b>what is already in the summary</b>. Plus <b>LQVS</b>, a long-video multi-query benchmark, and <b>QDC</b>, a cross-query metric.</p>
+    </div>
+
+    <div class="teaser" id="teaser">
+      <video src="static/video/teaser.mp4" poster="static/video/teaser_poster.jpg" muted loop playsinline preload="metadata"
+             aria-label="Teaser video: how QLVSumm builds a query-aware summary and how the LQVS benchmark was made"></video>
+      <div class="vp">
+        <button class="vp-btn" type="button" aria-label="Play">
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>
+        </button>
+        <input class="vp-seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+        <span class="vp-time">0:00</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="sec tinted" id="overview">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Same video, different questions, different summaries</h2>
+      <p class="lede">Whether a segment is worth adding depends on <span class="u">what the summary already has</span>, not only on how well it matches the query.</p>
+    </div>
+
+    <figure class="figure clipfig reveal">
+      <div class="clip"><video data-src="static/video/clips/problem.mp4" poster="static/video/clips/problem.jpg" muted loop playsinline preload="none" aria-label="Animation: matching picks the goal and its replay, missing the build-up"></video></div>
+      <figcaption><b>Why matching falls short.</b> Scoring each segment on its own keeps the goal and its replay, the same moment twice, and leaves out the build-up the question asks about. Illustrative example with stock footage.</figcaption>
+    </figure>
+
+    <div class="clip-pair reveal">
+      <figure class="figure clipfig reveal">
+      <div class="clip"><video data-src="static/video/clips/payoff.mp4" poster="static/video/clips/payoff.jpg" muted loop playsinline preload="none" aria-label="Side-by-side: matching summary versus QLVSumm summary"></video></div>
+      <figcaption><b>Same question, same budget.</b> QLVSumm covers the build-up (passing, dribble, goal) instead of repeating the goal.</figcaption>
+    </figure>
+    </div>
+
+    <details class="more reveal">
+      <summary>Paper figure: cause vs. result queries</summary>
+      <figure class="figure">
+        <div class="img-holder"><img class="zoomable" src="static/img/QLVSumm_motivation_final.jpg" alt="Motivation figure: two queries about the same flight accident (its cause and its result) lead to different supporting segments." loading="lazy"></div>
+        <figcaption><b>Cause or result?</b> A conventional method picks similar accident clips for both queries. QLVSumm picks what each query needs: the bird strike for the cause, the pilot's trial for the result.</figcaption>
+      </figure>
+    </details>
+
+    <ul class="cards reveal">
+      <li><span class="n">1</span><h4>QLVSumm</h4><p>Picks segments <b>one at a time</b>, each conditioned on the query, the full video and the summary so far.</p></li>
+      <li><span class="n">2</span><h4>LQVS benchmark</h4><p><b>1,383 long videos</b> × many open-vocabulary queries, with a human-verified test split.</p></li>
+      <li><span class="n">3</span><h4>QDC metric</h4><p>Checks whether summaries <b>differ across queries</b> the way the references do.</p></li>
+    </ul>
+
+    <details class="more reveal">
+      <summary>Read the abstract</summary>
+      <div class="prose">
+        <p>Query-aware video summarization (QVS) aims to select a concise set of moments relevant to a textual query in the context of the entire video. In long videos, addressing a query can require complementary evidence dispersed across distant moments. When such evidence must be combined under a limited summary budget, the usefulness of an additional segment depends not only on its relevance to the query, but also on which query-relevant information is already covered.</p>
+        <p>We propose <b>QLVSumm</b>, which models this query-aware composition process through successive segment selections conditioned on the query, full video context, and partial summary. The model learns from unordered reference summaries while conditioning on its own selections, accommodating multiple valid selection orders. We introduce <b>LQVS</b>, a large-scale benchmark pairing long videos with multiple open-vocabulary queries and budget-constrained extractive summaries. By pairing each video with multiple queries, LQVS also enables evaluation of how summaries vary across different information needs. Query Disentanglement Consistency (<b>QDC</b>) complements per-query evaluation by measuring whether queries with more similar reference summaries also have more similar predicted summaries within the same video.</p>
+        <p>Experiments on LQVS demonstrate state-of-the-art performance and stronger cross-query consistency, with gains on queries requiring evidence from multiple parts of a video.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============ METHOD ============ -->
+<section class="sec" id="method">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>How QLVSumm builds a summary</h2>
+      <p class="lede">The LLM outputs <b>segment IDs</b> instead of words. Each pick goes back into the context, and segments that no longer fit the budget are ruled out.</p>
+    </div>
+
+    <figure class="figure clipfig reveal">
+      <div class="clip"><video data-src="static/video/clips/idea.mp4" poster="static/video/clips/idea.jpg" muted loop playsinline preload="none" aria-label="Animation: query, whole video and summary so far feed an LLM that picks the next segment"></video></div>
+      <figcaption><b>The idea.</b> Each pick looks at the query, the whole video and the summary so far, so the model can skip what is covered and add what is missing.</figcaption>
+    </figure>
+
+    <div class="clip-grid reveal">
+      <figure class="figure clipfig reveal">
+      <div class="clip"><video data-src="static/video/clips/adapter.mp4" poster="static/video/clips/adapter.jpg" muted loop playsinline preload="none" aria-label="Animation: video frames grouped into chunks and pooled into tokens"></video></div>
+      <figcaption><b>Segment Adapter.</b> KTS cuts the video into chunks; each chunk is pooled into one token by cross-attention over its frames.</figcaption>
+    </figure>
+      <figure class="figure clipfig reveal">
+      <div class="clip"><video data-src="static/video/clips/select.mp4" poster="static/video/clips/select.jpg" muted loop playsinline preload="none" aria-label="Animation: step-by-step budget-aware segment selection"></video></div>
+      <figcaption><b>Picking segments.</b> After the goal is picked, the replay’s score drops; segments that no longer fit the budget are ruled out; EOS ends the summary.</figcaption>
+    </figure>
+    </div>
+    <p class="tbl-note">Clips are illustrative (stock footage, made-up scores); all reported numbers come from the paper.</p>
+
+    <details class="more reveal">
+      <summary>Paper figure: full architecture</summary>
+      <figure class="figure">
+        <div class="img-holder"><img class="zoomable" src="static/img/QLVSumm_method_real_final.jpg" alt="QLVSumm pipeline: Segment Adapter produces segment tokens which, with the query, feed the Query-aware Summary Selector." loading="lazy"></div>
+        <figcaption><b>Pipeline.</b> The Segment Adapter compresses each segment into one token; the Query-aware Summary Selector (an LLM) picks segments given the query.</figcaption>
+      </figure>
+    </details>
+
+    <ul class="cards reveal">
+      <li><span class="n">A</span><h4>Segment Adapter</h4><p>One token per segment via cross-attention over its frames, so the LLM sees the <b>whole video</b>.</p></li>
+      <li><span class="n">B</span><h4>Summary Selector</h4><p>Outputs <code>[SEG<sub>i</sub>]</code> or <code>EOS</code>; every pick is <b>conditioned on earlier picks</b>.</p></li>
+      <li><span class="n">C</span><h4>Budget-aware decoding</h4><p>Only unselected segments that <b>still fit</b> the budget can be chosen, so every summary respects it.</p></li>
+    </ul>
+
+    <details class="more reveal">
+      <summary>Training details</summary>
+      <figure class="figure clipfig reveal">
+      <div class="clip"><video data-src="static/video/clips/train.mp4" poster="static/video/clips/train.jpg" muted loop playsinline preload="none" aria-label="Animation: which next picks count as correct during training"></video></div>
+      <figcaption><b>Set-aware targets.</b> The reference is a set, so any reference segment not yet picked is a correct next pick; a fixed order would wrongly penalize a valid summary.</figcaption>
+    </figure>
+      <div class="prose">
+        <p>A reference summary is an unordered <i>set</i>, but the selector produces a <i>sequence</i>: z<sub>2</sub>→z<sub>5</sub> and z<sub>5</sub>→z<sub>2</sub> are the same summary. With <b>set-aware supervision</b>, any reference segment that is still feasible is a valid next target (or <code>EOS</code> when none remain). To close the training–inference gap, the loss is computed on the model's own <b>self-rollout</b> (greedy budget-aware decoding), so it learns to continue from its own choices.</p>
+      </div>
+      <div class="eq">𝓛 = −(1/T′) Σ<sub>t</sub> log Σ<sub>s ∈ 𝒴<sub>t</sub></sub> π(s | 𝓘, Ŝ<sub>&lt;t</sub>)</div>
+      <ul class="prose terms">
+        <li><b class="t-y">𝒴<sub>t</sub></b>: the correct next picks, i.e. every reference segment not picked yet that still fits the budget (just <code>EOS</code> once none remain).</li>
+        <li><b class="t-s">Ŝ<sub>&lt;t</sub></b>: the partial summary from the model’s <i>own</i> greedy rollout, not a fixed ground-truth order.</li>
+        <li><b class="t-i">𝓘</b>: the query tokens plus one token per segment from the Segment Adapter.</li>
+      </ul>
+      <p class="prose" style="margin-top:12px"><b>Example.</b> If the reference is {passing, dribble, goal} and the model gives them 0.14, 0.10 and 0.42 at step 1, the set-aware loss is −log(0.14 + 0.10 + 0.42) = 0.42, so picking the goal first is fine. Forcing the order passing → dribble → goal would instead give −log 0.14 = 1.97 and push the model away from a correct pick. (Illustrative numbers.)</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============ BENCHMARK ============ -->
+<section class="sec tinted" id="benchmark">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>LQVS benchmark</h2>
+      <p class="lede">The only prior QVS benchmark (QFVS) has <b>4 videos</b>. LQVS pairs 30–60 min YouTube videos with many open-vocabulary queries, each with a budget-constrained reference summary.</p>
+    </div>
+
+    <ul class="stats reveal">
+      <li><span class="v">1,383</span><span class="k">long-form videos</span></li>
+      <li><span class="v">25,972</span><span class="k">query-video pairs</span></li>
+      <li><span class="v">44.1 min</span><span class="k">average duration</span></li>
+      <li><span class="v">18.8</span><span class="k">queries per video</span></li>
+      <li><span class="v">κ 0.824</span><span class="k">annotator agreement on the verified test split</span></li>
+    </ul>
+
+    <figure class="figure clipfig reveal">
+      <div class="clip"><video data-src="static/video/clips/lqvs.mp4" poster="static/video/clips/lqvs.jpg" muted loop playsinline preload="none" aria-label="Animation: how the LQVS benchmark is built"></video></div>
+      <figcaption><b>Fully automated construction.</b> Crawl and filter 30–60 min videos → KTS segments + captions (Qwen3-VL-32B-Instruct) → open-vocabulary queries → query-aware reference summaries under the budget (GPT-OSS-120B). The test split (3,883 pairs) is verified by five annotators.</figcaption>
+    </figure>
+
+    <details class="more reveal">
+      <summary>Paper figure: construction pipeline</summary>
+    <figure class="figure">
+      <div class="img-holder"><img class="zoomable" src="static/img/QLVSumm_dataset_pipeline_final.jpg" alt="LQVS construction pipeline." loading="lazy"></div>
+      <figcaption><b>Fully automated construction.</b> KTS segmentation → segment captions (Qwen3-VL-32B-Instruct) → open-vocabulary queries → query-aware segment selection under the budget (GPT-OSS-120B). The test split (3,883 pairs) is then checked by five annotators.</figcaption>
+    </figure>
+    </details>
+
+    <details class="more reveal">
+      <summary>Comparison with other datasets &amp; query categories</summary>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <caption><b>Video summarization datasets.</b> Instance Hrs is total video hours for generic datasets and query-video hours for query-aware ones. Open: annotations, features or construction resources are public.</caption>
+          <thead>
+            <tr><th rowspan="2" style="vertical-align:bottom">Dataset</th><th class="grp" colspan="3">Video statistics</th><th class="grp" colspan="2">Query properties</th><th rowspan="2" class="c" style="vertical-align:bottom">Open</th><th rowspan="2" style="vertical-align:bottom;text-align:left">Annotation</th></tr>
+            <tr><th>Videos</th><th>Avg. Dur.</th><th>Instance Hrs</th><th>Count</th><th class="c">Open-Vocab</th></tr>
+          </thead>
+          <tbody>
+            <tr class="group"><td colspan="8">Generic video summarization</td></tr>
+            <tr><td>SumMe<span class="ven">ECCV'14</span></td><td>25</td><td>2.4m</td><td>1.0</td><td class="muted">—</td><td class="c no">✘</td><td class="c ok">✔</td><td style="text-align:left">Human</td></tr>
+            <tr><td>TVSum<span class="ven">CVPR'15</span></td><td>50</td><td>3.9m</td><td>3.3</td><td class="muted">—</td><td class="c no">✘</td><td class="c ok">✔</td><td style="text-align:left">Human</td></tr>
+            <tr><td>TL;DW?<span class="ven">ECCV'22</span></td><td>12.2K</td><td>3.1m</td><td>628.3</td><td class="muted">—</td><td class="c no">✘</td><td class="c ok">✔</td><td style="text-align:left">Automated</td></tr>
+            <tr><td>BLiSS<span class="ven">CVPR'23</span></td><td>13.3K</td><td>5.0m</td><td>1.1K</td><td class="muted">—</td><td class="c no">✘</td><td class="c ok">✔</td><td style="text-align:left">Human</td></tr>
+            <tr><td>Mr.HiSum<span class="ven">NeurIPS'23</span></td><td>31.9K</td><td>3.4m</td><td>1.8K</td><td class="muted">—</td><td class="c no">✘</td><td class="c ok">✔</td><td style="text-align:left">Most Replayed</td></tr>
+            <tr><td>LfVS-P<span class="ven">CVPR'24</span></td><td>250K</td><td>13.3m</td><td>55.4K</td><td class="muted">—</td><td class="c no">✘</td><td class="c no">✘</td><td style="text-align:left">Automated</td></tr>
+            <tr><td>MMSum<span class="ven">CVPR'24</span></td><td>5.1K</td><td>14.5m</td><td>1.2K</td><td class="muted">—</td><td class="c no">✘</td><td class="c ok">✔</td><td style="text-align:left">Human</td></tr>
+            <tr><td>MoSu<span class="ven">ICLR'26</span></td><td>52.7K</td><td>4.5m</td><td>4.0K</td><td class="muted">—</td><td class="c no">✘</td><td class="c ok">✔</td><td style="text-align:left">Most Replayed</td></tr>
+            <tr class="group"><td colspan="8">Query-aware video summarization</td></tr>
+            <tr><td>QFVS<span class="ven">CVPR'17</span></td><td>4</td><td>254.4m</td><td>780.2</td><td>46.0</td><td class="c no">✘</td><td class="c ok">✔</td><td style="text-align:left">Human</td></tr>
+            <tr class="ours"><td>LQVS (Ours)</td><td>1.4K</td><td>44.1m</td><td>16.9K</td><td>25.9K</td><td class="c">✔</td><td class="c">✔</td><td style="text-align:left">Automated</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure class="figure narrow">
+        <div class="img-holder"><img class="zoomable" src="static/img/query_taxonomy_sunburst.jpg" alt="Sunburst chart of LQVS query categories." loading="lazy"></div>
+        <figcaption><b>Query intents.</b> Events (25.5%), Temporal Changes (19.6%), Consequences (17.5%), Object-centric, Procedures and Causes, each with finer subcategories.</figcaption>
+      </figure>
+    </details>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section class="sec" id="results">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Results</h2>
+      <p class="lede">Best on every metric against 12 generic and query-aware baselines, all trained on LQVS.</p>
+    </div>
+
+    <ul class="keynums reveal">
+      <li><span class="kv">30.92</span><span class="kk">F1</span><span class="kc">vs <b>25.61</b> best baseline (UniVTG)</span><span class="km">QLVSumm-14B</span></li>
+      <li><span class="kv">0.230</span><span class="kk">Ranking correlation</span><span class="kc">vs <b>0.166</b> best baseline (UniVTG)</span><span class="km">QLVSumm-14B</span></li>
+      <li><span class="kv">0.256</span><span class="kk">QDC (cross-query)</span><span class="kc">vs <b>0.198</b> best baseline (IntentVizor)</span><span class="km">QLVSumm-8B</span></li>
+      <li><span class="kv">25.16</span><span class="kk">F-score on S-VideoXum</span><span class="kc">vs <b>24.80</b> (SD-VSum), external benchmark</span><span class="km">QLVSumm</span></li>
+    </ul>
+
+    <figure class="figure reveal">
+      <div class="img-holder"><img class="zoomable" src="static/img/qual_result.jpg" alt="Qualitative comparison of CLIP-It and QLVSumm on a bread-making video for two different queries." loading="lazy"></div>
+      <figcaption><b>One video, two queries.</b> Blue = matches the query, red = does not. For <i>bread making</i>, QLVSumm picks the preparation steps and the final loaf; for the <i>closing message</i>, it switches to the closing remarks. CLIP-It keeps title and unrelated clips in both.</figcaption>
+    </figure>
+
+    <details class="more reveal">
+      <summary>Full tables &amp; ablation</summary>
+      <div class="insight">
+        <p><b>QDC in one line.</b> Per video, compare the query-by-query Jaccard similarity of predicted summaries with that of the references (Spearman correlation). High QDC = similar queries get similar summaries, different queries get different ones.</p>
+      </div>
+      <div class="tbl-grid">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <caption><b>(a) Generic summarization</b> on LQVS. QDC is undefined for generic methods.</caption>
+            <thead><tr><th>Method</th><th>Ranking</th><th>F1</th><th>QDC</th></tr></thead>
+            <tbody>
+              <tr><td>VASNet<span class="ven">ACCV'18</span></td><td>-0.000</td><td>11.52</td><td class="muted">—</td></tr>
+              <tr><td>PGL-SUM<span class="ven">ISM'21</span></td><td>0.098</td><td>19.83</td><td class="muted">—</td></tr>
+              <tr><td>CSTA<span class="ven">CVPR'24</span></td><td>0.163</td><td>25.57</td><td class="muted">—</td></tr>
+              <tr><td>SummDiff<span class="ven">ICCV'25</span></td><td>0.138</td><td>23.18</td><td class="muted">—</td></tr>
+              <tr><td>UMT<span class="ven">CVPR'22</span></td><td>0.136</td><td>23.06</td><td class="muted">—</td></tr>
+              <tr><td>CFSum<span class="ven">ICASSP'25</span></td><td>0.134</td><td>22.87</td><td class="muted">—</td></tr>
+              <tr><td>TripleSumm<span class="ven">ICLR'26</span></td><td>0.153</td><td>24.49</td><td class="muted">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <caption><b>(b) Query-aware summarization</b> on LQVS. <b>Bold</b>: best, <u>underline</u>: second best.</caption>
+            <thead><tr><th>Method</th><th>Ranking</th><th>F1</th><th>QDC</th></tr></thead>
+            <tbody>
+              <tr><td>QC-DPP<span class="ven">CVPR'17</span></td><td>-0.009</td><td>10.73</td><td>0.000</td></tr>
+              <tr><td>CHAN<span class="ven">AAAI'20</span></td><td>0.077</td><td>17.99</td><td>0.180</td></tr>
+              <tr><td>CLIP-It<span class="ven">NeurIPS'21</span></td><td>0.117</td><td>21.39</td><td>0.046</td></tr>
+              <tr><td>IntentVizor<span class="ven">CVPR'22</span></td><td>0.077</td><td>17.91</td><td>0.198</td></tr>
+              <tr><td>UniVTG<span class="ven">ICCV'23</span></td><td>0.166</td><td>25.61</td><td>0.137</td></tr>
+              <tr class="ours sep"><td>QLVSumm-8B</td><td><u>0.226</u></td><td><u>30.19</u></td><td><b>0.256</b></td></tr>
+              <tr class="ours"><td>QLVSumm-14B</td><td><b>0.230</b></td><td><b>30.92</b></td><td><u>0.237</u></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tbl-grid ab">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <caption><b>S-VideoXum</b> (human-labeled). Baselines quoted from SD-VSum.</caption>
+            <thead><tr><th>Method</th><th>F-score (%)</th></tr></thead>
+            <tbody>
+              <tr><td>CLIP-It</td><td>22.80</td></tr>
+              <tr><td>SD-VSum</td><td>24.80</td></tr>
+              <tr class="ours"><td>QLVSumm</td><td><b>25.16</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <caption><b>Ablation.</b> SA: segment adapter, AR: autoregressive selection, ST: set-aware target, RC: rollout conditioning.</caption>
+            <thead><tr><th>Row</th><th class="c">SA</th><th class="c">AR</th><th class="c">ST</th><th class="c">RC</th><th>Rank.</th><th>F1</th><th>QDC</th></tr></thead>
+            <tbody>
+              <tr><td>(a)</td><td class="c no">✘</td><td class="c no">✘</td><td class="c no">✘</td><td class="c no">✘</td><td class="muted">OOM</td><td class="muted">OOM</td><td class="muted">OOM</td></tr>
+              <tr><td>(b)</td><td class="c ok">✔</td><td class="c no">✘</td><td class="c no">✘</td><td class="c no">✘</td><td>0.131</td><td>22.75</td><td>0.219</td></tr>
+              <tr><td>(c)</td><td class="c ok">✔</td><td class="c ok">✔</td><td class="c ok">✔</td><td class="c no">✘</td><td>0.220</td><td>30.12</td><td>0.107</td></tr>
+              <tr><td>(d)</td><td class="c ok">✔</td><td class="c ok">✔</td><td class="c no">✘</td><td class="c ok">✔</td><td>0.139</td><td>17.99</td><td>0.218</td></tr>
+              <tr class="ours"><td>(e)</td><td class="c">✔</td><td class="c">✔</td><td class="c">✔</td><td class="c">✔</td><td><b>0.226</b></td><td><b>30.19</b></td><td><b>0.256</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="tbl-note">Without rollout conditioning (c), Ranking and F1 barely change but QDC drops from 0.256 to 0.107; without set-aware targets (d), all metrics fall.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============ ANALYSIS ============ -->
+<section class="sec tinted" id="analysis">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Where it helps most</h2>
+      <p class="lede">Gains are largest when the answer is <b>scattered</b> across the video, and summaries stay distinct across queries.</p>
+    </div>
+
+    <figure class="figure reveal">
+      <div class="img-holder"><img class="zoomable" src="static/img/summary_temporal_experiment.jpg" alt="F1 gain of QLVSumm over CLIP-It binned by number of ground-truth segment groups and normalized temporal span." loading="lazy"></div>
+      <figcaption><b>F1 gain over CLIP-It</b> by number of reference segment groups and their temporal span (N/A: no test examples). Positive in every populated bin, largest for <b>more groups</b> and <b>shorter spans</b>.</figcaption>
+    </figure>
+
+    <figure class="figure reveal">
+      <div class="img-holder heat">
+        <img src="static/img/QDC_heatmap.jpg" alt="Ground-truth and predicted pairwise Jaccard similarity matrices across queries of the same video, for QLVSumm, UniVTG, CLIP-It and IntentVizor, with difference maps." loading="lazy">
+        <!-- label overlays, mirroring paper/figures/QDC_heatmap_labels.tex -->
+        <div class="ov v" style="left:83%;bottom:27.79%;width:3.05%;height:47.46%"><span>Jaccard Similarity</span></div>
+        <div class="ov v" style="left:91.22%;bottom:27.79%;width:2.88%;height:47.46%"><span>GT − Pred</span></div>
+        <div class="ov h" style="left:20.7%;bottom:80.87%;width:5.75%;height:7.34%"><span>Similarity<br>Map</span></div>
+        <div class="ov h" style="left:20.7%;bottom:32.32%;width:5.75%;height:7.34%"><span>Similarity<br>Map</span></div>
+      </div>
+      <figcaption><b>Query-by-query similarity of summaries</b> within one video, with differences from the ground truth (S<sup>gt</sup> − S<sup>pred</sup>; blue: overestimated overlap, red: underestimated). UniVTG and CLIP-It show bands from reusing the same segments for many queries; QLVSumm stays close to the ground-truth structure.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ BIBTEX ============ -->
+<section class="sec" id="bibtex">
+  <div class="wrap">
+    <div class="sec-head"><h2>BibTeX</h2></div>
+    <!-- TODO: update with official proceedings BibTeX (pages, url) once available -->
+    <div class="bib">
+      <button class="copy-btn" id="copy-bib" type="button">Copy</button>
+<pre id="bibtex">@inproceedings{kang2026qlvsumm,
+  title     = {From Matching to Reasoning: Query-aware Long Video Summarization},
+  author    = {Kang, Mingu and Kim, Sumin and Lee, Hyunjin and Yang, Sungmin and Oh, Yoori and Lee, Joonseok},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2026}
+}</pre>
+    </div>
+    
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 Mingu Kang et al. · Seoul National University</p>
+    <p>Supported by the Youlchon Foundation and Korean government grants (NRF, IITP, NIPA, KAIA); see the paper for details.</p>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Enlarged figure"><img alt=""></div>
+<script src="static/js/main.js"></script>
+</body>
+</html>
